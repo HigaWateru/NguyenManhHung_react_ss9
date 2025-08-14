@@ -88,8 +88,8 @@ class Order {
         this.totalAmount = products.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
     }
     getDetails(): string {
-        return [`Đơn hàng của ${this.customer.name}`,
-                `${this.products.map(item => `- ${item.product.getProductInfo()} | Số lượng: ${item.quantity} | Đơn giá: ${item.product.price} | Thành tiền ${item.product.price * item.quantity}`).join('\n')}`
+        return [`Đơn hang cua ${this.customer.name}`,
+                `${this.products.map(item => `- ${item.product.getProductInfo()} | So luong: ${item.quantity} | Đon gia: ${item.product.price} | Thành tiền ${item.product.price * item.quantity}`).join('\n')}`
         ].join("\n")
     }
 }
@@ -112,20 +112,20 @@ class Store {
     createOrder(customerID: number, productQuantities: {productID: number, quantity: number}[]): Order | null {
         const foundCtm = this.findEntity(this.customers, customerID)
         if(!foundCtm) {
-            console.log("Không tìm thấy khách hàng")
+            console.log("Khong tim thay khach hang")
             return null
         }
         const orderItems: {product: Product, quantity: number}[] = []
         productQuantities.forEach(prqtt => {
             const foundPrd = this.findEntity(this.products, prqtt.productID)
             if(!foundPrd) {
-                console.log(`Sản phẩm #${prqtt.productID} không tổn tại`)
+                console.log(`San pham #${prqtt.productID} khong ton tai`)
                 return null
             }
             try {
                 foundPrd.sell(prqtt.quantity)
             } catch (err: any) {
-                console.log(`Order sản phẩm ${foundPrd.name} bị lỗi`)
+                console.log(`Order san pham ${foundPrd.name} bi loi`)
                 orderItems.forEach(item => item.product.restock(item.quantity))
                 return null
             }
@@ -133,27 +133,27 @@ class Store {
         })
         const newOrder = new Order(foundCtm, orderItems)
         this.orders.push(newOrder)
-        console.log(`Tạo đơn hàng thành công cho ${foundCtm.name} | Tổng: ${newOrder.totalAmount}`)
+        console.log(`Tao don hang thanh cong cho ${foundCtm.name} | Tong: ${newOrder.totalAmount}`)
         return newOrder        
     }
     cancelOrder(orderID: number): void {
         const foundOrderIndex = this.orders.findIndex(index => index.id == orderID)
         if(foundOrderIndex == -1) {
-            console.log("Không tìm thấy đơn hàng")
+            console.log("Khong tim thay đon hang")
             return
         }
         this.orders[foundOrderIndex].products.forEach(item => item.product.restock(item.quantity))
         this.orders.splice(foundOrderIndex, 1)
-        console.log(`Đã huỷ đơn #${orderID} và hoàn kho`)
+        console.log(`Đa huy đon #${orderID} va hoan kho`)
     }
     listProducts(): void {
         const remainingQuantity = this.products.filter(product => product.stock > 0)
-        if(remainingQuantity.length == 0) console.log("Không còn hàng trong kho")
+        if(remainingQuantity.length == 0) console.log("Khong con hang trong kho")
         else remainingQuantity.forEach(product => console.log(`ID: ${product.id} | Tên: ${product.getProductInfo()} | ${product.getCategory()} | Giá bán: ${product.price} | Số lượng: ${product.stock}`))
     }
     listCustomerOrder(customerID: number): void {
         const orders = this.orders.filter(order => order.customer.id == customerID)
-        if(orders.length == 0) console.log("Chưa có đơn hàng")
+        if(orders.length == 0) console.log("Chua co đon hang")
         orders.forEach(order => console.log(order.getDetails()))
     }
     countProductByCategory(): void {
@@ -161,131 +161,117 @@ class Store {
     }
     updateProductStok(productID: number, newStock: number): void {
         const productIndex = this.products.findIndex(product => product.id == productID)
-        if(productIndex == -1) console.log("Không tìm thấy sản phẩm")
+        if(productIndex == -1) console.log("Khong tim thay san pham")
         this.products[productIndex].stock = newStock
-        console.log("Đã cập nhật tồn kho")
+        console.log("Da cap nhat ton kho")
     }
     showProductDetails(productID: number): void {
         const foundPrd = this.products.find(product => product.id == productID)
-        if(!foundPrd) console.log("Không tìm thấy sản phẩm")
-        console.log(`Tên sản phẩm: ${foundPrd?.getProductInfo()} | ${foundPrd?.getCategory()} | Giá: ${foundPrd?.price} | Số lượng: ${foundPrd?.stock}`)
+        if(!foundPrd) console.log("Khong tim thay san pham")
+        console.log(`Ten san pham: ${foundPrd?.getProductInfo()} | ${foundPrd?.getCategory()} | Gia: ${foundPrd?.price} | Số lượng: ${foundPrd?.stock}`)
     }
 }
 import * as readline from "readline-sync"
 class App {
     private store = new Store()
-    private seed() {
-        const c1 = this.store.addCustomer("Nguyễn Văn A", "nva@example.com", "Hà Đông - Hà Nội")
-        const c2 = this.store.addCustomer("Nguyễn Văn B", "nvb@example.com", "Nam Từ Liêm - Hà Nội")
-
-        this.store.addProduct(new ElectronicsProduct("Tai nghe bluetooth", 35000, 120, 3))
-        this.store.addProduct(new ElectronicsProduct("Bàn phím cơ", 123000, 30, 6))
-        this.store.addProduct(new ClothingProduct("Quần Jean", 350000, 120, "XL", "xanh dương"))
-        this.store.addProduct(new ClothingProduct("Áo thun", 250000, 150, "XL", "màu ghi"))
-
-        this.store.createOrder(1, [
-            {productID: 1, quantity: 2},
-            {productID: 2, quantity: 3}
-        ])
-    }
     private Menu(): void {
-        console.log("_______________Hệ thống quản lý đơn hàng________________")
-        console.log("1. Thêm khách hàng mới")
-        console.log("2. Thêm sản phẩm mới")
-        console.log("3. Tạo đơn hàng mới")
-        console.log("4. Huỷ đơn hàng")
-        console.log("5. Hiển thị danh sách sản phẩm còn hàng trong kho")
-        console.log("6. Hiển thị danh sách đơn hàng của khách hàng")
-        console.log("7. Tính và hiển thị tổng doanh thu của cửa hàng")
-        console.log("8. Thống kê sản phẩm theo danh mục")
-        console.log("9. Cập nhật tồn kho của sản phẩm")
-        console.log("10. Tìm kiếm và hiển thị thông tin bằng ID")
-        console.log("11. Xem thông tin chi tiết")
-        console.log("12. Thoát chương trình")
+        console.log("_______________He thong quan ly đon hang________________")
+        console.log("1. Them khach hang moi")
+        console.log("2. Them san pham moi")
+        console.log("3. Tao don hang moi")
+        console.log("4. Huy don hang")
+        console.log("5. Hien thi danh sach san pham con hang trong kho")
+        console.log("6. Hien thi danh sach đon hang cua khach hang")
+        console.log("7. Tinh va hien thi tong doanh thu cua hang")
+        console.log("8. Thong ke san pham theo danh mục")
+        console.log("9. Cap nhat ton kho cua san pham")
+        console.log("10. Tim kiem va hien thi thong tin bang ID")
+        console.log("11. Xem thong tin chi tiet")
+        console.log("12. Thoat chuong trinh")
     }
     run() {
-        this.seed()
         let choice
         do {
-            choice = parseInt(readline.question("Lựa chọn: "))
+            this.Menu()
+            choice = parseInt(readline.question("Lua chon: "))
             switch (choice) {
                 case 1:
-                    let name = readline.question("Nhập tên khách hàng: ")
-                    let email = readline.question("Nhập email: ")
-                    let address = readline.question("Nhập địa chỉ: ")
+                    let name = readline.question("Nhap ten khach hang: ")
+                    let email = readline.question("Nhap email: ")
+                    let address = readline.question("Nhap dia chi: ")
                     this.store.addCustomer(name, email, address)
-                    console.log("Thêm khách hàng thành công")
+                    console.log("Them khach hang thanh cong")
                     break
                 case 2:
-                    let type = readline.question("Chọn loại sản phẩm: 1. Đồ điện tử | 2. Quần áo: ")
-                    let productName = readline.question("Nhập tên sản phẩm: ")
-                    let price = parseInt(readline.question("Nhập giá bán: "))
-                    let stock = parseInt(readline.question("Nhập số lượng: "))
+                    let type = readline.question("Chon loai san pham: 1. Do dien tu | 2. Quan ao: ")
+                    let productName = readline.question("Nhap ten san pham: ")
+                    let price = parseInt(readline.question("Nhap gia ban: "))
+                    let stock = parseInt(readline.question("Nhap so luong: "))
                     if(type === "1") {
-                        let warranty = parseInt(readline.question("Nhập thời gian bảo hành: "))
+                        let warranty = parseInt(readline.question("Nhap thoi gian bao hanh: "))
                         this.store.addProduct(new ElectronicsProduct(productName, price, stock, warranty))
                     } else {
-                        let size = readline.question("Nhập kích cỡ: ")
-                        let color = readline.question("Nhập màu sắc: ")
+                        let size = readline.question("Nhap kich co: ")
+                        let color = readline.question("Nhap mau sac: ")
                         this.store.addProduct(new ClothingProduct(productName, price, stock, size, color))
                     }
-                    console.log("Thêm sản phẩm thành công")
+                    console.log("Them san pham thanh cong")
                     break
                 case 3:
-                    let customerID = parseInt(readline.question("Nhập ID khách hàng: "))
-                    let numProduct = parseInt(readline.question("Nhập số lượng sản phẩm muốn mua: "))
+                    let customerID = parseInt(readline.question("Nhap ID khach hang: "))
+                    let numProduct = parseInt(readline.question("Nhap so luong san pham muon mua: "))
                     let orderItems: {productID: number, quantity: number}[] = []
                     for(let i = 0; i < numProduct; i++) {
-                        let productID = parseInt(readline.question(`Nhập ID sản phẩm muốn mua thứ ${i + 1}: `))
-                        let quantity = parseInt(readline.question("Nhập số lượng muốn mua: "))
+                        let productID = parseInt(readline.question(`Nhap ID san pham muon mua thu ${i + 1}: `))
+                        let quantity = parseInt(readline.question("Nhap so luong muon mua: "))
                         orderItems.push({productID: productID, quantity: quantity})
                     }
                     this.store.createOrder(customerID, orderItems)
                     break
                 case 4:
-                    let orderID = parseInt(readline.question("Nhập ID đơn hàng muốn huỷ: "))
+                    let orderID = parseInt(readline.question("Nhap ID don hang muon huy: "))
                     this.store.cancelOrder(orderID)
                     break
                 case 5:
                     this.store.listProducts()
                     break
                 case 6:
-                    customerID = parseInt(readline.question("Nhập ID khách hàng: "))
+                    customerID = parseInt(readline.question("Nhap ID khach hang: "))
                     this.store.listCustomerOrder(customerID)
                     break
                 case 7:
-                    console.log(`Tổng doanh thu: ${this.store.orders.reduce((sum, order) => sum + order.totalAmount, 0)} VND`)
+                    console.log(`Tong doanh thu: ${this.store.orders.reduce((sum, order) => sum + order.totalAmount, 0)} VND`)
                     break
                 case 8:
-                    console.log("Thống kê sản phẩm theo danh mục: ")
+                    console.log("Thong ke san pham theo danh muc: ")
                     const categories = this.store.getAllProduct().reduce((acc: {countElectronic: number, countClose: number}, product) => {
                         if(product instanceof ElectronicsProduct) acc.countElectronic += product.stock
                         else if (product instanceof ClothingProduct) acc.countClose += product.stock
                         return acc
                     }, {countElectronic: 0, countClose: 0})
-                    console.log(`Đồ điện tử: ${categories.countElectronic}`)
-                    console.log(`Quần áo: ${categories.countClose}`)
+                    console.log(`Do dien tu: ${categories.countElectronic}`)
+                    console.log(`Quan ao: ${categories.countClose}`)
                     break
                 case 9:
-                    let productID = parseInt(readline.question("Nhập ID sản phẩm: "))
-                    let newStock = parseInt(readline.question("Nhập số lượng tồn kho mới: "))
+                    let productID = parseInt(readline.question("Nhap ID san pham: "))
+                    let newStock = parseInt(readline.question("Nhap so luong hang ton kho moi: "))
                     this.store.updateProductStok(productID, newStock)
-                    console.log("Cập nhật tồn kho thành công")
+                    console.log("Cap nhat ton kho thanh cong")
                     break
                 case 10:
-                    const serchType = readline.question("Tìm kiếm: (1. Khách hàng | 2. Sản phẩm)")
-                    let id = parseInt(readline.question("Nhập ID tìm kiếm: "))
-                    if(serchType == "1") console.log(this.store.findEntity(this.store.customers, id)?.getDetails() || "Không tìm thấy khách hàng")
-                    else console.log(this.store.findEntity(this.store.products, id)?.getProductInfo() || "Không tìm thấy sản phẩm")
+                    const serchType = readline.question("Tim kiem: (1. Khach hang | 2. San pham)")
+                    let id = parseInt(readline.question("Nhap ID tim kiem: "))
+                    if(serchType == "1") console.log(this.store.findEntity(this.store.customers, id)?.getDetails() || "Khong tim thay khach hang")
+                    else console.log(this.store.findEntity(this.store.products, id)?.getProductInfo() || "Khong tim thay san pham")
                     break
                 case 11:
-                    productID = parseInt(readline.question("Nhập ID sản phẩm"))
+                    productID = parseInt(readline.question("Nhap ID san pham"))
                     this.store.showProductDetails(productID)
                     break
                 case 12:
-                    console.log("Thoát chương trình")
+                    console.log("Thoat chuong trinh")
                     break
-                default: console.log("Vui lòng chọn lại")
+                default: console.log("Vui long chon lai")
             }
         } while (choice != 12)
     }
